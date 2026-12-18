@@ -9,11 +9,30 @@ Follow [semantic versioning 2.0.0][semver] to choose the new version number.
 
 ## Bump version
 
-1. Go to Actions on GitHub Web UI and select Release job.
-2. Run the workflow with an appropriate version number.
+Releases are made by GitHub Actions when a change to [TAG](../TAG) is merged into the `main` branch.
+The version comes only from this file. The `vX.Y.Z` git tag is created by the release for reference and is
+not used to decide anything, so do not push it by hand.
 
-GitHub actions will build and push artifacts such as container images and
-create a new GitHub release.
+1. Write the new version (`X.Y.Z`, without "v") to `TAG` in a pull request.
+2. Merge the pull request.
+
+When the change reaches `main`, the [release workflow](../.github/workflows/release.yaml) first checks with
+[hack/release-check](../hack/release-check/main.go) whether `ghcr.io/cybozu-go/cilium-agent-proxy:<TAG>` is
+already published, and releases only if it is not, so a published image tag is never pushed again. If the
+check cannot tell, the workflow fails. The release builds and pushes the cilium-agent-proxy image, signs it
+with [cosign][] (keyless), and creates a GitHub release with the `npv` binary, which creates the `vX.Y.Z`
+tag on the merge commit.
+
+If the release job fails, "Re-run failed jobs" runs it again with the earlier check, so it pushes the same
+version again. "Re-run all jobs" checks again and skips a version that was already pushed.
+
+You can check the signature of an image with:
+
+```console
+$ cosign verify ghcr.io/cybozu-go/cilium-agent-proxy:$VERSION \
+    --certificate-identity https://github.com/cybozu-go/network-policy-viewer/.github/workflows/release.yaml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 [semver]: https://semver.org/spec/v2.0.0.html
-[example]: https://github.com/cybozu-go/etcdpasswd/commit/77d95384ac6c97e7f48281eaf23cb94f68867f79
+[cosign]: https://docs.sigstore.dev/cosign/signing/overview/
