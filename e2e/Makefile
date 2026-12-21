@@ -14,6 +14,8 @@ CILIUM_CHART := oci://quay.io/cilium/charts/cilium:1.18.6@sha256:e6af2ea4c95ed5e
 CERT_MANAGER_CHART := oci://quay.io/jetstack/charts/cert-manager:v1.20.3@sha256:ef5cf71fc9494e8b06b2f7450e9e31fcb6b78bca1af415f6e2149e744e98faa2
 TRUST_MANAGER_CHART := oci://quay.io/jetstack/charts/trust-manager:v0.24.0@sha256:805f23e6f4debcca444a7d70e43e7e3a540b52f43298e114e1daeb850ba49017
 
+DOCKER_PLATFORM = linux/$(shell docker version --format '{{.Server.Arch}}')
+
 DEPLOYMENT_REPLICAS ?= 1
 
 ##@ Basic
@@ -32,10 +34,10 @@ wait-for-workloads:
 .PHONY: start
 start:
 	@# https://kind.sigs.k8s.io/docs/user/known-issues/#unable-to-kind-load-docker-images
-	docker pull --platform linux/amd64 $(CILIUM_IMAGE)
+	docker pull --platform $(DOCKER_PLATFORM) $(CILIUM_IMAGE)
 	kind create cluster --config testdata/cluster.yaml
 	mkdir -p $(CACHE_DIR)
-	docker save --platform linux/amd64 $(CILIUM_IMAGE) -o $(CACHE_DIR)/cilium-image.tar
+	docker save --platform $(DOCKER_PLATFORM) $(CILIUM_IMAGE) -o $(CACHE_DIR)/cilium-image.tar
 	kind load image-archive $(CACHE_DIR)/cilium-image.tar
 	rm -f $(CACHE_DIR)/cilium-image.tar
 	$(HELM) install cilium $(CILIUM_CHART) \
