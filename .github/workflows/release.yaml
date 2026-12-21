@@ -2,8 +2,9 @@ name: Release
 # Releases network-policy-viewer when a change to TAG is merged into main. The version comes only from TAG;
 # the vX.Y.Z git tag is created by the GitHub release for reference and is never read here.
 #
-# The cilium-agent-proxy image is signed with cosign (keyless), and its signature is verified against this
-# workflow on refs/heads/main, so do not add other triggers (tags, workflow_dispatch) to it.
+# The cilium-agent-proxy image and the npv tarball are signed with cosign (keyless), and their signatures are
+# verified against this workflow on refs/heads/main, so do not add other triggers (tags, workflow_dispatch)
+# to it.
 on:
   push:
     branches:
@@ -91,6 +92,15 @@ jobs:
         run: |
           make build
           cd bin; tar -czvf "npv_v${VERSION}_amd64.tar.gz" npv
+      - name: Sign npv
+        # The Sigstore bundle is uploaded next to the tarball, as <tarball>.sigstore.json.
+        env:
+          TARBALL: bin/npv_v${{ env.VERSION }}_amd64.tar.gz
+        run: |
+          cosign sign-blob --yes --bundle "${TARBALL}.sigstore.json" "${TARBALL}"
+          cosign verify-blob "${TARBALL}" --bundle "${TARBALL}.sigstore.json" \
+            --certificate-identity "${CERTIFICATE_IDENTITY}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
       - name: Create release
         # Creates the vX.Y.Z tag on the released commit.
         env:
@@ -98,4 +108,4 @@ jobs:
         run: |
           gh release create "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "Release v${VERSION}" --generate-notes \
-            "bin/npv_v${VERSION}_amd64.tar.gz"
+            "bin/npv_v${VERSION}_amd64.tar.gz" "bin/npv_v${VERSION}_amd64.tar.gz.sigstore.json"

@@ -20,8 +20,8 @@ When the change reaches `main`, the [release workflow](../.github/workflows/rele
 [hack/release-check](../hack/release-check/main.go) whether `ghcr.io/cybozu-go/cilium-agent-proxy:<TAG>` is
 already published, and releases only if it is not, so a published image tag is never pushed again. If the
 check cannot tell, the workflow fails. The release builds and pushes the cilium-agent-proxy image, signs it
-with [cosign][] (keyless), and creates a GitHub release with the `npv` binary, which creates the `vX.Y.Z`
-tag on the merge commit.
+with [cosign][] (keyless), and creates a GitHub release with the `npv` binary and its signature, which
+creates the `vX.Y.Z` tag on the merge commit.
 
 If the release job fails, "Re-run failed jobs" runs it again with the earlier check, so it pushes the same
 version again. "Re-run all jobs" checks again and skips a version that was already pushed.
@@ -30,6 +30,16 @@ You can check the signature of an image with:
 
 ```console
 $ cosign verify ghcr.io/cybozu-go/cilium-agent-proxy:$VERSION \
+    --certificate-identity https://github.com/cybozu-go/network-policy-viewer/.github/workflows/release.yaml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The `npv` tarball of a release is signed by the same workflow. Download it and its Sigstore bundle
+`npv_v${VERSION}_amd64.tar.gz.sigstore.json` from the release, then:
+
+```console
+$ cosign verify-blob npv_v${VERSION}_amd64.tar.gz \
+    --bundle npv_v${VERSION}_amd64.tar.gz.sigstore.json \
     --certificate-identity https://github.com/cybozu-go/network-policy-viewer/.github/workflows/release.yaml@refs/heads/main \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
