@@ -198,9 +198,18 @@ func subMain() error {
 	http.HandleFunc("/policy/", handlePolicy)
 	http.HandleFunc("/version", handleVersion)
 
+	if useTLS {
+		reloader, err := newCertReloader(rootOptions.tlsCertFile, rootOptions.tlsPrivateKeyFile)
+		if err != nil {
+			return err
+		}
+		server.TLSConfig.GetCertificate = reloader.GetCertificate
+		go reloader.run(context.Background(), certReloadInterval)
+	}
+
 	slog.Info(fmt.Sprintf("starting cilium-agent-proxy with TLS %s on %s", tlsMode, addr))
 	if useTLS {
-		return server.ListenAndServeTLS(rootOptions.tlsCertFile, rootOptions.tlsPrivateKeyFile)
+		return server.ListenAndServeTLS("", "")
 	}
 	return server.ListenAndServe()
 }
