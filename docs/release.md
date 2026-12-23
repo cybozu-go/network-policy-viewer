@@ -30,7 +30,8 @@ If a job fails, use "Re-run failed jobs". It runs the failed jobs again with the
 pushes the same version again, and a failed GitHub release is created from the tarball already built.
 "Re-run all jobs" checks again and skips a version that was already pushed, including its GitHub release.
 
-You can check the signature of an image with:
+You can check the signature of an image with cosign v3 or later, without logging in.
+cosign v2 does not find signatures made by cosign v3, which the release workflow uses:
 
 ```console
 $ cosign verify ghcr.io/cybozu-go/cilium-agent-proxy:$VERSION \
