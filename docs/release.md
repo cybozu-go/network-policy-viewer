@@ -23,8 +23,12 @@ check cannot tell, the workflow fails. The release builds and pushes the cilium-
 with [cosign][] (keyless), and creates a GitHub release with the `npv` binary and its signature, which
 creates the `vX.Y.Z` tag on the merge commit.
 
-If the release job fails, "Re-run failed jobs" runs it again with the earlier check, so it pushes the same
-version again. "Re-run all jobs" checks again and skips a version that was already pushed.
+The image and the tarball are built and signed in one job, and the GitHub release is created in a separate
+job, the only one that can write to the repository.
+
+If a job fails, use "Re-run failed jobs". It runs the failed jobs again with the earlier check: a failed build
+pushes the same version again, and a failed GitHub release is created from the tarball already built.
+"Re-run all jobs" checks again and skips a version that was already pushed, including its GitHub release.
 
 You can check the signature of an image with:
 

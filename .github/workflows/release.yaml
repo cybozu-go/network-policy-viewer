@@ -26,6 +26,7 @@ jobs:
   check:
     name: Check whether to release
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.check.outputs.version }}
       release: ${{ steps.check.outputs.release }}
@@ -41,13 +42,14 @@ jobs:
         id: check
         # release=false if the image of TAG is already published: a published tag is never pushed again.
         run: go run ./hack/release-check "${IMAGE}" "$(cat TAG)" >> "${GITHUB_OUTPUT}"
-  release:
-    name: Release network-policy-viewer
+  build:
+    name: Build and sign
     needs: check
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
       packages: write
       id-token: write
     env:
@@ -101,6 +103,31 @@ jobs:
           cosign verify-blob "${TARBALL}" --bundle "${TARBALL}.sigstore.json" \
             --certificate-identity "${CERTIFICATE_IDENTITY}" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - name: Upload npv
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npv
+          path: |
+            bin/npv_v${{ env.VERSION }}_amd64.tar.gz
+            bin/npv_v${{ env.VERSION }}_amd64.tar.gz.sigstore.json
+          if-no-files-found: error
+          retention-days: 1
+  release:
+    name: Release on GitHub
+    # The only job that can write to the repository; it builds nothing.
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Download npv
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npv
+          path: bin
       - name: Create release
         # Creates the vX.Y.Z tag on the released commit.
         env:
