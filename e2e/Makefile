@@ -15,6 +15,11 @@ CERT_MANAGER_CHART := oci://quay.io/jetstack/charts/cert-manager:v1.20.3@sha256:
 TRUST_MANAGER_CHART := oci://quay.io/jetstack/charts/trust-manager:v0.24.0@sha256:805f23e6f4debcca444a7d70e43e7e3a540b52f43298e114e1daeb850ba49017
 
 DOCKER_PLATFORM = linux/$(shell docker version --format '{{.Server.Arch}}')
+DOCKER_BUILD_ARGS := --build-arg GOPROXY=$(shell go env GOPROXY)
+ifneq ($(wildcard $(HOME)/.netrc),)
+# Pass Takumi Guard credentials to the build when the runner has them.
+DOCKER_BUILD_ARGS += --secret id=netrc,src=$(HOME)/.netrc
+endif
 
 DEPLOYMENT_REPLICAS ?= 1
 
@@ -56,7 +61,7 @@ start:
 		--namespace cert-manager
 	$(MAKE) --no-print-directory wait-for-workloads
 
-	cd ..; docker build . -t cilium-agent-proxy:dev
+	cd ..; docker build $(DOCKER_BUILD_ARGS) . -t cilium-agent-proxy:dev
 	kind load docker-image cilium-agent-proxy:dev
 
 	kustomize build testdata | kubectl apply -f -
