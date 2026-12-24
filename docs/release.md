@@ -30,6 +30,10 @@ If a job fails, use "Re-run failed jobs". It runs the failed jobs again with the
 pushes the same version again, and a failed GitHub release is created from the tarball already built.
 "Re-run all jobs" checks again and skips a version that was already pushed, including its GitHub release.
 
+Do not push the `vX.Y.Z` tag by hand. If it already exists at another commit, the GitHub release fails
+after the image is pushed. Delete the tag and use "Re-run failed jobs" within a day, while the tarball
+uploaded by the build job is kept.
+
 You can check the signature of an image with cosign v3 or later, without logging in.
 cosign v2 does not find signatures made by cosign v3, which the release workflow uses:
 
