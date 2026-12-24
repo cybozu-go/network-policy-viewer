@@ -1,0 +1,5 @@
+paths:
+  .github/workflows/release.yaml:
+    ignore:
+      # concurrency.queue is supported by GitHub Actions but not known to actionlint yet.
+      - 'unexpected key "queue" for "concurrency" section'
